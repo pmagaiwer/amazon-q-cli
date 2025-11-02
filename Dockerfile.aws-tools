@@ -1,0 +1,49 @@
+# Dockerfile para Ferramentas AWS + Diagramação
+FROM python:3.11-slim
+
+# Metadados
+LABEL maintainer="SRM Soluções"
+LABEL description="AWS tools with Python for architecture diagrams"
+LABEL version="1.0"
+
+# Variáveis de ambiente
+ENV PYTHONUNBUFFERED=1
+ENV AWS_DEFAULT_REGION=us-east-1
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Instalar dependências essenciais do sistema
+RUN apt-get update && apt-get install -y \
+    curl \
+    unzip \
+    jq \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Instalar AWS CLI v2
+RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" \
+    && unzip awscliv2.zip \
+    && ./aws/install \
+    && rm -rf awscliv2.zip aws/
+
+# Instalar pacotes Python essenciais
+RUN pip install --no-cache-dir \
+    boto3 \
+    diagrams \
+    pyyaml \
+    requests
+
+# Criar diretório de trabalho
+WORKDIR /workspace
+
+# Criar diretório para configurações AWS
+RUN mkdir -p /root/.aws
+
+# Script de geração de diagramas
+COPY generate-diagrams.py /usr/local/bin/
+RUN chmod +x /usr/local/bin/generate-diagrams.py
+
+# Expor pasta de trabalho como volume
+VOLUME ["/workspace"]
+
+# Comando padrão
+CMD ["bash"]
